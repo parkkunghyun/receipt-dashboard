@@ -56,7 +56,7 @@ export default function ReceiptsPage() {
       "시외버스": "bg-teal-500/20 text-teal-400",
       "택시": "bg-orange-500/20 text-orange-400",
       "숙박": "bg-purple-500/20 text-purple-400",
-      "기타": "bg-slate-500/20 text-slate-300",
+      "기타": "bg-slate-500/20 text-slate-600 dark:text-slate-300",
     };
     return (
       <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${colors[cat] ?? colors["기타"]}`}>
@@ -73,7 +73,7 @@ export default function ReceiptsPage() {
       <Sidebar />
       <main className="ml-60 flex-1 p-8 grid-bg min-h-screen">
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-slate-100">영수증 목록</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">영수증 목록</h2>
           <p className="text-sm text-slate-500 mt-1">업로드된 영수증을 검색하고 확인하세요</p>
         </div>
 
@@ -86,13 +86,13 @@ export default function ReceiptsPage() {
               placeholder="파일명, 판매자, 경로, 강사명 검색"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-cyan-500/30 focus:border-cyan-500/40"
+              className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-sm text-slate-600 dark:text-slate-300 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-cyan-500/30 focus:border-cyan-500/40"
             />
           </div>
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="px-3 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+            className="px-3 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-sm text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
           >
             <option value="all">전체 유형</option>
             {types.map((t) => (
@@ -105,7 +105,7 @@ export default function ReceiptsPage() {
         {loading ? (
           <div className="animate-pulse space-y-3">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-14 bg-white/5 rounded-lg" />
+              <div key={i} className="h-14 bg-slate-50 dark:bg-white/5 rounded-lg" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -134,16 +134,16 @@ export default function ReceiptsPage() {
                   <tr
                     key={r.id}
                     onClick={() => setSelected(r)}
-                    className="border-t white/5 hover:bg-white/5 cursor-pointer transition-colors"
+                    className="border-t white/5 hover:bg-slate-50 dark:bg-white/5 cursor-pointer transition-colors"
                   >
                     <td className="py-3 px-4 text-center">
                       <Image size={16} className="text-blue-400 mx-auto" />
                     </td>
-                    <td className="py-3 px-4 font-medium text-slate-200">{r.instructors?.name ?? "-"}</td>
+                    <td className="py-3 px-4 font-medium text-slate-800 dark:text-slate-200">{r.instructors?.name ?? "-"}</td>
                     <td className="py-3 px-4 text-xs text-slate-400 max-w-40 truncate">{r.file_name}</td>
                     <td className="py-3 px-4">{categoryBadge(r.sub_type)}</td>
                     <td className="py-3 px-4 text-xs text-slate-400">{r.date ?? "-"}</td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-slate-200">
+                    <td className="py-3 px-4 text-right font-mono font-bold text-slate-800 dark:text-slate-200">
                       {r.amount?.toLocaleString()}원
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-400">{r.vendor ?? "-"}</td>
@@ -156,7 +156,7 @@ export default function ReceiptsPage() {
               <tfoot className="font-bold border-t white/5">
                 <tr>
                   <td className="py-3 px-4 text-slate-400" colSpan={5}>합계</td>
-                  <td className="py-3 px-4 text-right font-mono text-slate-200">
+                  <td className="py-3 px-4 text-right font-mono text-slate-800 dark:text-slate-200">
                     {filtered.reduce((s, r) => s + (r.amount ?? 0), 0).toLocaleString()}원
                   </td>
                   <td colSpan={2} />
@@ -179,7 +179,7 @@ export default function ReceiptsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* 왼쪽: 이미지 */}
-            <div className="flex-1 bg-slate-900/50 flex items-center justify-center min-h-[400px] relative">
+            <div className="flex-1 bg-slate-100 dark:bg-slate-900/50 flex items-center justify-center min-h-[400px] relative">
               {isPdf(selected) ? (
                 <div className="text-center p-8">
                   <FileText size={64} className="mx-auto mb-4 text-slate-500" />
@@ -209,9 +209,9 @@ export default function ReceiptsPage() {
             </div>
 
             {/* 오른쪽: 상세 정보 */}
-            <div className="w-80 border-l border-white/10 p-6 overflow-y-auto">
+            <div className="w-80 border-l border-slate-200 dark:border-white/10 p-6 overflow-y-auto">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold text-slate-100">영수증 상세</h3>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">영수증 상세</h3>
                 <button
                   onClick={() => setSelected(null)}
                   className="p-1 rounded-lg hover:bg-white/10 text-slate-400"
@@ -244,7 +244,7 @@ export default function ReceiptsPage() {
                 href={`/api/receipts/${selected.id}/image`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white/5 text-slate-300 rounded-xl text-sm hover:bg-white/10 border border-white/10 transition-colors"
+                className="mt-6 w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300 rounded-xl text-sm hover:bg-white/10 border border-slate-200 dark:border-white/10 transition-colors"
               >
                 <ExternalLink size={14} />
                 원본 파일 열기
@@ -275,7 +275,7 @@ function DetailRow({
       <p className="text-xs text-slate-500 mb-0.5">{label}</p>
       {badge ?? (
         <p
-          className={`${bold ? "text-lg font-bold" : "text-sm"} ${small ? "text-xs text-slate-400 break-all" : "text-slate-200"}`}
+          className={`${bold ? "text-lg font-bold" : "text-sm"} ${small ? "text-xs text-slate-400 break-all" : "text-slate-800 dark:text-slate-200"}`}
         >
           {value}
         </p>

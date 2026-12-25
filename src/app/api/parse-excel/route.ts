@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const file = formData.get("file") as File;
     const instructorId = formData.get("instructorId") as string;
+    const period = formData.get("period") as string | null;
 
     if (!file || !instructorId) {
       return NextResponse.json(
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
         instructor_id: instructorId,
         file_name: file.name,
         total_amount: parsed.totalAmount,
-        report_date: new Date().toISOString().split("T")[0],
+        report_date: period ? `${period}-01` : new Date().toISOString().split("T")[0],
       })
       .select()
       .single();

@@ -85,7 +85,6 @@ function Bar3D({
         fontSize={0.22}
         color="#94A3B8"
         anchorY="top"
-        font="/fonts/inter.woff"
       >
         {label}
       </Text>

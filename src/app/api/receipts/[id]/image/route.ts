@@ -35,7 +35,8 @@ export async function GET(
     return NextResponse.json({ error: "영수증을 찾을 수 없습니다" }, { status: 404 });
   }
 
-  const instructorName = (receipt.instructors as { name: string } | null)?.name ?? "";
+  const instructorRaw = receipt.instructors as unknown as { name: string } | null;
+  const instructorName = instructorRaw?.name ?? "";
   const fileName = receipt.file_name;
 
   const candidates = [
@@ -45,7 +46,7 @@ export async function GET(
 
   let filePath: string | null = null;
   for (const c of candidates) {
-    if (fs.existsSync(c)) {
+    if (fs.existsSync(/* turbopackIgnore: true */ c)) {
       filePath = c;
       break;
     }
@@ -57,7 +58,7 @@ export async function GET(
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_MAP[ext] ?? "application/octet-stream";
-  const fileBuffer = fs.readFileSync(filePath);
+  const fileBuffer = fs.readFileSync(/* turbopackIgnore: true */ filePath);
 
   return new NextResponse(fileBuffer, {
     headers: {

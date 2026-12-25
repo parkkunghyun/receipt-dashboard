@@ -77,6 +77,7 @@ export default function InstructorsPage() {
   const [detail, setDetail] = useState<InstructorDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [previewReceiptId, setPreviewReceiptId] = useState<string | null>(null);
+  const [selectedReceipts, setSelectedReceipts] = useState<Set<string>>(new Set());
 
   async function loadInstructors() {
     try {
@@ -115,6 +116,7 @@ export default function InstructorsPage() {
   async function openDetail(id: string) {
     setSelectedId(id);
     setDetailLoading(true);
+    setSelectedReceipts(new Set());
     try {
       const res = await fetch(`/api/instructors/${id}`);
       const data = await res.json();
@@ -144,6 +146,36 @@ export default function InstructorsPage() {
     setSelectedId(null);
     setDetail(null);
     await loadInstructors();
+  }
+
+  function toggleReceiptSelect(receiptId: string) {
+    setSelectedReceipts((prev) => {
+      const next = new Set(prev);
+      if (next.has(receiptId)) next.delete(receiptId);
+      else next.add(receiptId);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (!detail) return;
+    if (selectedReceipts.size === detail.receipts.length) {
+      setSelectedReceipts(new Set());
+    } else {
+      setSelectedReceipts(new Set(detail.receipts.map((r) => r.id)));
+    }
+  }
+
+  async function deleteSelectedReceipts() {
+    if (selectedReceipts.size === 0) return;
+    if (!confirm(`선택한 영수증 ${selectedReceipts.size}건을 삭제하시겠습니까?`)) return;
+    await Promise.all(
+      Array.from(selectedReceipts).map((id) =>
+        fetch(`/api/receipts/${id}`, { method: "DELETE" })
+      )
+    );
+    setSelectedReceipts(new Set());
+    if (selectedId) await openDetail(selectedId);
   }
 
   function getVerificationForReceipt(receiptId: string) {
@@ -191,7 +223,7 @@ export default function InstructorsPage() {
       시외버스: "bg-teal-500/20 text-teal-400",
       택시: "bg-orange-500/20 text-orange-400",
       숙박: "bg-purple-500/20 text-purple-400",
-      기타: "bg-slate-800/50 text-slate-200",
+      기타: "bg-slate-100 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200",
     };
     return (
       <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${colors[cat] ?? colors["기타"]}`}>
@@ -214,7 +246,7 @@ export default function InstructorsPage() {
           {/* 헤더 */}
           <button
             onClick={() => { setSelectedId(null); setDetail(null); }}
-            className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100 mb-4"
+            className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 mb-4"
           >
             <ArrowLeft size={16} /> 강사 목록으로
           </button>
@@ -280,7 +312,7 @@ export default function InstructorsPage() {
                     </div>
                   </div>
                   <table className="w-full text-sm">
-                    <thead className="bg-white/5">
+                    <thead className="bg-slate-50 dark:bg-white/5">
                       <tr className="text-left">
                         <th className="py-2 px-4 font-medium text-slate-400 w-12">#</th>
                         <th className="py-2 px-4 font-medium text-slate-400">내역</th>
@@ -310,10 +342,31 @@ export default function InstructorsPage() {
 
           {/* 영수증 목록 */}
           <section>
-            <h3 className="text-lg font-bold mb-3 flex items-center gap-2">
-              <Image size={20} className="text-blue-600" />
-              영수증 ({totalReceipts}건)
-            </h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-bold flex items-center gap-2">
+                <Image size={20} className="text-blue-600" />
+                영수증 ({totalReceipts}건)
+              </h3>
+              {totalReceipts > 0 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={toggleSelectAll}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+                  >
+                    {selectedReceipts.size === totalReceipts ? "선택 해제" : "전체 선택"}
+                  </button>
+                  {selectedReceipts.size > 0 && (
+                    <button
+                      onClick={deleteSelectedReceipts}
+                      className="px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-lg hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors flex items-center gap-1"
+                    >
+                      <Trash2 size={12} />
+                      {selectedReceipts.size}건 삭제
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
             {totalReceipts === 0 ? (
               <p className="text-sm text-slate-500">업로드된 영수증이 없습니다.</p>
             ) : (
@@ -324,19 +377,32 @@ export default function InstructorsPage() {
                   return (
                     <div
                       key={r.id}
-                      className="glass-card glass-card-hover overflow-hidden relative group"
+                      className={`glass-card glass-card-hover overflow-hidden relative group ${selectedReceipts.has(r.id) ? "ring-2 ring-cyan-500/50" : ""}`}
                     >
+                      {/* 체크박스 */}
+                      <div
+                        className="absolute top-2 left-2 z-10"
+                        onClick={(e) => { e.stopPropagation(); toggleReceiptSelect(r.id); }}
+                      >
+                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${
+                          selectedReceipts.has(r.id)
+                            ? "bg-cyan-500 border-cyan-500 text-white"
+                            : "border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-slate-800/80 opacity-0 group-hover:opacity-100"
+                        }`}>
+                          {selectedReceipts.has(r.id) && <CheckCircle2 size={12} />}
+                        </div>
+                      </div>
                       {/* 삭제 버튼 */}
                       <button
                         onClick={(e) => { e.stopPropagation(); deleteReceipt(r.id); }}
-                        className="absolute top-2 right-2 z-10 w-7 h-7 bg-slate-700/90 rounded-full shadow flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute top-2 right-2 z-10 w-7 h-7 bg-white/90 dark:bg-slate-700/90 rounded-full shadow flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
                         title="영수증 삭제"
                       >
                         <Trash2 size={13} />
                       </button>
                       {/* 썸네일 */}
                       <div
-                        className="h-40 bg-slate-800/50 flex items-center justify-center overflow-hidden cursor-pointer"
+                        className="h-40 bg-slate-100 dark:bg-slate-800/50 flex items-center justify-center overflow-hidden cursor-pointer"
                         onClick={() => setPreviewReceiptId(r.id)}
                       >
                         <img
@@ -388,14 +454,14 @@ export default function InstructorsPage() {
             >
               <button
                 onClick={() => setPreviewReceiptId(null)}
-                className="absolute -top-3 -right-3 w-8 h-8 bg-slate-700 rounded-full shadow-lg flex items-center justify-center hover:bg-slate-600 z-10 text-slate-300"
+                className="absolute -top-3 -right-3 w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-full shadow-lg flex items-center justify-center hover:bg-slate-300 dark:hover:bg-slate-600 z-10 text-slate-600 dark:text-slate-300"
               >
                 <X size={18} />
               </button>
               <img
                 src={`/api/receipts/${previewReceiptId}/image`}
                 alt="영수증"
-                className="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain bg-slate-900"
+                className="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain bg-white dark:bg-slate-900"
               />
             </div>
           </div>
@@ -411,11 +477,11 @@ export default function InstructorsPage() {
         <Sidebar />
         <main className="ml-60 flex-1 p-8">
           <div className="animate-pulse space-y-4">
-            <div className="h-8 w-32 bg-white/5 rounded" />
-            <div className="h-16 bg-white/5 rounded-xl" />
+            <div className="h-8 w-32 bg-slate-50 dark:bg-white/5 rounded" />
+            <div className="h-16 bg-slate-50 dark:bg-white/5 rounded-xl" />
             <div className="grid grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-24 bg-white/5 rounded-xl" />
+                <div key={i} className="h-24 bg-slate-50 dark:bg-white/5 rounded-xl" />
               ))}
             </div>
           </div>
@@ -430,20 +496,20 @@ export default function InstructorsPage() {
       <Sidebar />
       <main className="ml-60 flex-1 p-8">
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-slate-100">강사 관리</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">강사 관리</h2>
           <p className="text-sm text-slate-500 mt-1">강사를 등록하고 경비 내역을 관리하세요</p>
         </div>
 
         {/* 강사 추가 */}
         <div className="glass-card p-6 mb-6 max-w-md">
-          <h3 className="text-[15px] font-bold text-slate-200 mb-3">강사 추가</h3>
+          <h3 className="text-[15px] font-bold text-slate-800 dark:text-slate-200 mb-3">강사 추가</h3>
           <div className="flex gap-2">
             <input
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="강사명"
-              className="flex-1 px-3 py-2.5 bg-white/5 backdrop-blur border border-white/10 rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 focus:border-cyan-400/30"
+              className="flex-1 px-3 py-2.5 bg-slate-50 dark:bg-white/5 backdrop-blur border border-slate-200 dark:border-white/10 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 focus:border-cyan-400/30"
               onKeyDown={(e) => e.key === "Enter" && handleAdd()}
             />
             <button
@@ -461,7 +527,7 @@ export default function InstructorsPage() {
         {loading ? (
           <div className="animate-pulse space-y-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 bg-white/5 rounded-lg" />
+              <div key={i} className="h-16 bg-slate-50 dark:bg-white/5 rounded-lg" />
             ))}
           </div>
         ) : instructors.length === 0 ? (
@@ -482,7 +548,7 @@ export default function InstructorsPage() {
                     {inst.name[0]}
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-100">{inst.name}</p>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">{inst.name}</p>
                     <p className="text-xs text-slate-500">
                       등록일: {new Date(inst.created_at).toLocaleDateString("ko-KR")}
                     </p>
@@ -516,7 +582,7 @@ function SummaryCard({
     <div className="glass-card p-4">
       <div className={`w-8 h-1.5 rounded-full bg-gradient-to-r ${gradient[color] ?? gradient.blue} mb-2`} />
       <p className="text-xs text-slate-500 mb-1">{label}</p>
-      <p className="text-xl font-bold text-slate-100">{value}</p>
+      <p className="text-xl font-bold text-slate-900 dark:text-slate-100">{value}</p>
     </div>
   );
 }

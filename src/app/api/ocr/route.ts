@@ -9,6 +9,7 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const file = formData.get("file") as File;
     const instructorId = formData.get("instructorId") as string;
+    const period = formData.get("period") as string | null;
 
     if (!file || !instructorId) {
       return NextResponse.json(
@@ -33,9 +34,7 @@ export async function POST(req: NextRequest) {
       mimeType = mimeMap[ext ?? ""] ?? "image/png";
     }
 
-    // PDF는 이미지로 변환이 필요하지만, GPT-4o는 PDF도 직접 처리 가능
-    // 이미지 형태의 PDF도 base64로 전송
-    const ocrResult = await extractReceiptData(base64, mimeType);
+    const ocrResult = await extractReceiptData(base64, mimeType, buffer, file.name);
 
     // 로컬에 파일 저장
     const uploadsDir = path.resolve(process.cwd(), "uploads", instructorId);
@@ -52,7 +51,7 @@ export async function POST(req: NextRequest) {
         file_type: mimeType,
         ocr_raw: ocrResult,
         amount: ocrResult.amount,
-        date: ocrResult.date,
+        date: ocrResult.date || (period ? `${period}-15` : null),
         category: ocrResult.category,
         sub_type: ocrResult.sub_type,
         vendor: ocrResult.vendor,

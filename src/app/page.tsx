@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import Sidebar from "@/components/Sidebar";
 import {
   Users,
@@ -20,9 +19,12 @@ import {
   Cell,
   ResponsiveContainer,
   Tooltip,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
 } from "recharts";
-
-const Chart3D = dynamic(() => import("@/components/Chart3D"), { ssr: false });
 
 interface DashboardData {
   instructors: { id: string; name: string }[];
@@ -62,13 +64,13 @@ export default function DashboardPage() {
         <Sidebar />
         <main className="ml-60 flex-1 p-6 grid-bg min-h-screen">
           <div className="animate-pulse space-y-6">
-            <div className="h-12 bg-white/5 rounded-2xl" />
+            <div className="h-12 bg-slate-50 dark:bg-white/5 rounded-2xl" />
             <div className="grid grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-28 bg-white/5 rounded-2xl" />
+                <div key={i} className="h-28 bg-slate-50 dark:bg-white/5 rounded-2xl" />
               ))}
             </div>
-            <div className="h-96 bg-white/5 rounded-2xl" />
+            <div className="h-96 bg-slate-50 dark:bg-white/5 rounded-2xl" />
           </div>
         </main>
       </div>
@@ -87,9 +89,9 @@ export default function DashboardPage() {
       <Sidebar />
       <main className="ml-60 flex-1 min-h-screen grid-bg">
         {/* Top header */}
-        <header className="sticky top-0 z-30 px-6 py-4 flex items-center justify-between border-b border-white/5 bg-[#0F172A]/80 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 px-6 py-4 flex items-center justify-between border-b border-slate-200 dark:border-white/5 bg-white/80 dark:bg-[#0F172A]/80 backdrop-blur-xl">
           <div>
-            <h2 className="text-xl font-bold text-slate-100">대시보드</h2>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">대시보드</h2>
             <p className="text-xs text-slate-500">강사 경비 현황을 한눈에 확인하세요</p>
           </div>
           <div className="flex items-center gap-3">
@@ -98,10 +100,10 @@ export default function DashboardPage() {
               <input
                 type="text"
                 placeholder="검색..."
-                className="pl-9 pr-4 py-2 w-56 bg-white/5 border border-white/10 rounded-xl text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/40 focus:ring-1 focus:ring-cyan-500/20"
+                className="pl-9 pr-4 py-2 w-56 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-sm text-slate-600 dark:text-slate-300 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-cyan-500/40 focus:ring-1 focus:ring-cyan-500/20"
               />
             </div>
-            <button className="relative p-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-slate-200 transition-colors">
+            <button className="relative p-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
               <Bell size={18} />
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-cyan-400 rounded-full" />
             </button>
@@ -145,14 +147,62 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* 3D Chart */}
+            {/* 월별 지출 차트 */}
             <div className="glass-card p-5">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-slate-300">강사별 지출 현황</h3>
-                <span className="text-xs text-slate-500">마우스로 회전 · 스크롤로 확대/축소</span>
+                <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300">월별 지출 현황</h3>
+                <span className="text-xs text-slate-500">바 위에 마우스를 올려보세요</span>
               </div>
-              <div className="h-[380px] rounded-xl overflow-hidden">
-                <Chart3D data={stats?.byInstructor ?? []} />
+              <div className="h-[340px]">
+                {(stats?.byMonth ?? []).length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={stats?.byMonth}
+                      margin={{ top: 10, right: 20, left: 10, bottom: 5 }}
+                      barCategoryGap="20%"
+                    >
+                      <defs>
+                        <linearGradient id="monthBarGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#06B6D4" stopOpacity={0.9} />
+                          <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0.6} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--tooltip-border)" vertical={false} />
+                      <XAxis
+                        dataKey="month"
+                        tick={{ fill: "var(--tooltip-label)", fontSize: 12 }}
+                        axisLine={{ stroke: "var(--tooltip-border)" }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tickFormatter={(v) => `${(v / 10000).toFixed(0)}만`}
+                        tick={{ fill: "var(--tooltip-label)", fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={45}
+                      />
+                      <Tooltip
+                        formatter={(v) => [`${Number(v).toLocaleString()}원`, "지출액"]}
+                        labelFormatter={(label) => `${label}`}
+                        contentStyle={{
+                          background: "var(--tooltip-bg)",
+                          backdropFilter: "blur(10px)",
+                          border: "1px solid var(--tooltip-border)",
+                          borderRadius: "12px",
+                          boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
+                          color: "var(--tooltip-text)",
+                        }}
+                        itemStyle={{ color: "var(--tooltip-label)" }}
+                        cursor={{ fill: "var(--tooltip-border)", opacity: 0.3 }}
+                      />
+                      <Bar dataKey="amount" fill="url(#monthBarGrad)" radius={[6, 6, 0, 0]} animationDuration={800} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+                    데이터가 없습니다
+                  </div>
+                )}
               </div>
             </div>
 
@@ -171,7 +221,7 @@ export default function DashboardPage() {
           <div className="w-72 space-y-5">
             {/* Category donut */}
             <div className="glass-card p-5">
-              <h3 className="text-sm font-semibold text-slate-300 mb-3">카테고리별 비중</h3>
+              <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3">카테고리별 비중</h3>
               {stats?.byCategory.length ? (
                 <>
                   <ResponsiveContainer width="100%" height={200}>
@@ -185,7 +235,7 @@ export default function DashboardPage() {
                         outerRadius={80}
                         innerRadius={45}
                         strokeWidth={2}
-                        stroke="#0F172A"
+                        stroke="var(--pie-stroke)"
                       >
                         {stats.byCategory.map((_, i) => (
                           <Cell key={i} fill={COLORS[i % COLORS.length]} />
@@ -194,14 +244,14 @@ export default function DashboardPage() {
                       <Tooltip
                         formatter={(v) => `${Number(v).toLocaleString()}원`}
                         contentStyle={{
-                          background: "rgba(30,41,59,0.95)",
+                          background: "var(--tooltip-bg)",
                           backdropFilter: "blur(10px)",
-                          border: "1px solid rgba(255,255,255,0.1)",
+                          border: "1px solid var(--tooltip-border)",
                           borderRadius: "12px",
-                          boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
-                          color: "#E2E8F0",
+                          boxShadow: "0 8px 32px rgba(0,0,0,0.15)",
+                          color: "var(--tooltip-text)",
                         }}
-                        itemStyle={{ color: "#94A3B8" }}
+                        itemStyle={{ color: "var(--tooltip-label)" }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
@@ -218,7 +268,7 @@ export default function DashboardPage() {
                             />
                             <span className="text-slate-400">{cat.name}</span>
                           </div>
-                          <span className="text-slate-300 font-medium">{pct}%</span>
+                          <span className="text-slate-600 dark:text-slate-300 font-medium">{pct}%</span>
                         </div>
                       );
                     })}
@@ -231,26 +281,27 @@ export default function DashboardPage() {
               )}
             </div>
 
-            {/* Monthly trend */}
-            {stats?.byMonth.length ? (
+            {/* 강사별 지출 */}
+            {(stats?.byInstructor ?? []).length > 0 && (
               <div className="glass-card p-5">
-                <h3 className="text-sm font-semibold text-slate-300 mb-3">월별 추이</h3>
+                <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3">강사별 지출</h3>
                 <div className="space-y-3">
-                  {stats.byMonth.map((m, i) => {
-                    const maxM = Math.max(...stats.byMonth.map((x) => x.amount));
-                    const pct = maxM > 0 ? (m.amount / maxM) * 100 : 0;
+                  {stats!.byInstructor.map((inst, i) => {
+                    const maxA = Math.max(...stats!.byInstructor.map((x) => x.amount));
+                    const pct = maxA > 0 ? (inst.amount / maxA) * 100 : 0;
                     return (
-                      <div key={m.month}>
+                      <div key={inst.name}>
                         <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="text-slate-400">{m.month}</span>
-                          <span className="text-slate-300 font-mono">{m.amount.toLocaleString()}원</span>
+                          <span className="text-slate-400">{inst.name}</span>
+                          <span className="text-slate-600 dark:text-slate-300 font-mono">{inst.amount.toLocaleString()}원</span>
                         </div>
-                        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                        <div className="h-2 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden">
                           <div
                             className="h-full rounded-full transition-all duration-700"
                             style={{
                               width: `${pct}%`,
                               background: `linear-gradient(90deg, ${COLORS[i % COLORS.length]}, ${COLORS[(i + 1) % COLORS.length]})`,
+                              boxShadow: `0 0 8px ${COLORS[i % COLORS.length]}40`,
                             }}
                           />
                         </div>
@@ -259,11 +310,11 @@ export default function DashboardPage() {
                   })}
                 </div>
               </div>
-            ) : null}
+            )}
 
             {/* Quick stats */}
             <div className="glass-card p-5">
-              <h3 className="text-sm font-semibold text-slate-300 mb-3">실시간 요약</h3>
+              <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3">실시간 요약</h3>
               <div className="space-y-3">
                 <QuickStat label="등록 강사" value={`${stats?.totalInstructors ?? 0}명`} />
                 <QuickStat label="전체 영수증" value={`${stats?.totalReceipts ?? 0}건`} />
@@ -320,7 +371,7 @@ function StatCard({
         )}
       </div>
       <p className="text-xs text-slate-500 mb-0.5">{label}</p>
-      <p className="text-lg font-bold text-slate-100">{value}</p>
+      <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{value}</p>
     </div>
   );
 }
@@ -369,7 +420,7 @@ function QuickStat({
   return (
     <div className="flex items-center justify-between">
       <span className="text-xs text-slate-500">{label}</span>
-      <span className={`text-sm font-semibold ${highlight ? "gradient-text" : "text-slate-300"}`}>
+      <span className={`text-sm font-semibold ${highlight ? "gradient-text" : "text-slate-600 dark:text-slate-300"}`}>
         {value}
       </span>
     </div>
