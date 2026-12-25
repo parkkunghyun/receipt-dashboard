@@ -1,178 +1,75 @@
 # 영수증 검증 대시보드
 
-코멘토 강사 경비 영수증을 OCR로 분석하고 지출결의서 엑셀과 자동 매칭/검증하는 풀스택 대시보드.
+코멘토 강사분들의 경비 영수증을 자동으로 분석하고, 지출결의서 엑셀과 맞는지 검증하는 대시보드입니다.
 
-## 주요 기능
+## 이런 걸 합니다
 
-### 업로드 & 검증 (`/upload`)
-- 강사명 입력 + 지출 기간(년월) 선택
-- 지출결의서 엑셀(.xlsx) 파싱 — 품번, 내역, 금액, 비고 자동 추출
-- 영수증 이미지(PNG/JPG) 및 PDF 업로드 — OpenAI gpt-4o Vision OCR
-- 엑셀 항목과 영수증 금액 자동 매칭 및 검증 결과 표시
-- 검증 완료 후 대시보드/강사 상세/새 업로드로 이동
+### 1. 영수증 업로드 & 자동 검증
 
-### 대시보드 (`/`)
-- 월별 지출 추이 (Recharts BarChart, 인터랙티브)
-- 강사별 지출 현황 (그라데이션 프로그레스 바)
-- 카테고리별 비율 (Recharts PieChart, 도넛)
-- 검증 현황 카드 (일치/불일치/누락/추가)
-- 총 지출, 총 영수증, 등록 강사 등 요약 통계
+강사명과 지출 기간(년월)을 선택하고, 지출결의서 엑셀과 영수증 파일을 올리면:
 
-### 강사 관리 (`/instructors`)
-- 등록된 강사 목록 및 검색
-- 강사별 지출결의서, 영수증 상세 조회
-- 영수증 개별/다중 선택 삭제
-- 지출결의서 삭제 (cascade)
-- 강사 삭제 (관련 데이터 모두 cascade)
+- 엑셀에서 항목별 내역과 금액을 자동으로 읽어옵니다
+- 영수증 이미지(PNG/JPG)와 PDF를 AI(OpenAI Vision)로 읽어서 금액, 날짜, 업종, 판매자 등을 추출합니다
+- 엑셀 항목과 영수증을 금액 기준으로 자동 매칭하여 일치/불일치/누락을 판별합니다
+- 택시 영수증은 운행 요금 + 부가서비스 요금을 합산 처리합니다
 
-## 기술 스택
+### 2. 대시보드
 
-| 구분 | 기술 |
-|------|------|
-| 프레임워크 | Next.js 16 (App Router) |
-| 언어 | TypeScript |
-| 스타일 | Tailwind CSS v4 |
-| DB | Supabase (PostgreSQL) |
-| OCR | OpenAI gpt-4o Vision API |
-| 차트 | Recharts |
-| 파일 업로드 | react-dropzone |
-| 아이콘 | lucide-react |
+- **월별 지출 현황**: 강사별로 색상이 구분된 막대 차트
+- **강사별 지출**: 누가 얼마를 썼는지 한눈에 비교
+- **카테고리별 비중**: KTX, 택시, 숙박, 시외버스 등 항목별 비율
+- **검증 현황**: 일치/불일치/영수증 누락/추가 영수증 건수
 
-## 디자인
+### 3. 강사 관리
 
-- 라이트/다크 모드 토글 (localStorage 저장)
-- 글래스모피즘 UI (backdrop-blur, 반투명 카드)
-- 액센트 컬러: Cyan (#06B6D4) + Violet (#8B5CF6) 그라데이션
-- CSS custom properties 기반 테마 시스템
+- 강사별로 올린 지출결의서와 영수증을 모아서 볼 수 있습니다
+- 영수증을 선택해서 여러 건 한꺼번에 삭제할 수 있습니다
+- 강사를 삭제하면 관련 데이터가 모두 삭제됩니다
 
-## DB 스키마 (Supabase)
+## 사용 흐름
 
 ```
-instructors        강사 정보
-expense_reports    지출결의서 (report_date에 기간 저장)
-expense_items      결의서 항목 (품번, 내역, 금액)
-receipts           영수증 (OCR 결과, 금액, 날짜, 카테고리 등)
-verifications      검증 결과 (매칭, 불일치, 누락 등)
-```
-
-## 프로젝트 구조
-
-```
-src/
-├── app/
-│   ├── page.tsx                    대시보드
-│   ├── upload/page.tsx             업로드 & 검증
-│   ├── instructors/page.tsx        강사 관리
-│   └── api/
-│       ├── dashboard/route.ts      대시보드 통계 API
-│       ├── ocr/route.ts            영수증 OCR API
-│       ├── parse-excel/route.ts    엑셀 파싱 API
-│       ├── verify/route.ts         자동 매칭 검증 API
-│       ├── instructors/            강사 CRUD API
-│       ├── receipts/               영수증 조회/삭제/이미지 API
-│       └── reports/                지출결의서 삭제 API
-├── components/
-│   ├── Sidebar.tsx                 사이드바 네비게이션
-│   ├── ThemeProvider.tsx           라이트/다크 테마 컨텍스트
-│   └── Chart3D.tsx                 (미사용)
-├── lib/
-│   ├── supabase.ts                 Supabase 클라이언트
-│   ├── openai.ts                   OpenAI OCR (이미지 + PDF)
-│   ├── matcher.ts                  영수증-결의서 매칭 알고리즘
-│   └── types.ts                    TypeScript 타입 정의
-uploads/                            영수증 파일 로컬 저장 디렉토리
+1. 강사명 입력 + 지출 기간(년월) 선택
+2. 지출결의서 엑셀 업로드 → 자동 파싱
+3. 영수증 파일 업로드 → AI OCR 분석
+4. 자동 매칭 & 검증 실행
+5. 결과 확인 → 대시보드에서 전체 현황 조회
 ```
 
 ## 시작하기
 
-### 1. 환경 변수 설정
+### 환경 변수
 
-`.env.local` 파일 생성:
+`.env.local` 파일에 아래 3개를 넣으면 됩니다:
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=<Supabase 프로젝트 URL>
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<Supabase anon key>
-OPENAI_API_KEY=<OpenAI API key>
+```
+NEXT_PUBLIC_SUPABASE_URL=Supabase 프로젝트 URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY=Supabase anon key
+OPENAI_API_KEY=OpenAI API key
 ```
 
-### 2. Supabase 테이블 생성
-
-Supabase SQL Editor에서 아래 테이블을 생성:
-
-```sql
-create table instructors (
-  id uuid default gen_random_uuid() primary key,
-  name text not null,
-  created_at timestamptz default now()
-);
-
-create table expense_reports (
-  id uuid default gen_random_uuid() primary key,
-  instructor_id uuid references instructors(id) on delete cascade,
-  file_name text,
-  total_amount numeric,
-  report_date date,
-  created_at timestamptz default now()
-);
-
-create table expense_items (
-  id uuid default gen_random_uuid() primary key,
-  report_id uuid references expense_reports(id) on delete cascade,
-  item_number int,
-  description text,
-  amount numeric,
-  notes text,
-  created_at timestamptz default now()
-);
-
-create table receipts (
-  id uuid default gen_random_uuid() primary key,
-  instructor_id uuid references instructors(id) on delete cascade,
-  file_name text,
-  file_url text,
-  file_type text,
-  ocr_raw jsonb,
-  amount numeric,
-  date text,
-  category text,
-  sub_type text,
-  vendor text,
-  route text,
-  detail text,
-  created_at timestamptz default now()
-);
-
-create table verifications (
-  id uuid default gen_random_uuid() primary key,
-  expense_item_id uuid references expense_items(id) on delete cascade,
-  receipt_id uuid references receipts(id),
-  status text,
-  amount_match boolean,
-  date_match boolean,
-  amount_diff numeric,
-  notes text,
-  created_at timestamptz default now()
-);
-```
-
-### 3. 실행
+### 실행
 
 ```bash
 npm install
 npm run dev
 ```
 
-http://localhost:3000 에서 확인.
+### 배포 (GCP Cloud Run)
 
-## OCR 지원 형식
+```bash
+gcloud run deploy receipt-dashboard \
+  --source . \
+  --region asia-northeast3 \
+  --allow-unauthenticated \
+  --set-env-vars "OPENAI_API_KEY=<키>" \
+  --memory 1Gi
+```
 
-- **이미지**: PNG, JPG, JPEG — OpenAI Chat Completions API (image_url)
-- **PDF**: OpenAI Files API에 업로드 후 Responses API (input_file) 사용
-- 택시 영수증: 운행 요금 + 부가서비스 요금 합산 처리
-- OCR 날짜 추출 실패 시 업로드 기간의 15일로 대체
+Supabase URL/Key는 Dockerfile에 빌드 타임 변수로 포함되어 있고, OpenAI 키만 Cloud Run 환경 변수로 전달합니다.
 
-## 기간(Period) 처리
+## 기술 스택
 
-- 업로드 시 선택한 년월이 `expense_reports.report_date`에 `YYYY-MM-01` 형태로 저장
-- OCR에서 날짜를 추출하지 못한 영수증은 `YYYY-MM-15`로 저장
-- 대시보드 월별 차트는 영수증 날짜의 `YYYY-MM`으로 그룹핑
+Next.js 16 + TypeScript + Tailwind CSS v4 + Supabase + OpenAI gpt-4o Vision + Recharts
+
+라이트/다크 모드 지원, 글래스모피즘 UI.

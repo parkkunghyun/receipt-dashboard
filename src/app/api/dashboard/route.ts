@@ -24,13 +24,17 @@ export async function GET() {
     const byInstructor: Record<string, number> = {};
     // 카테고리별 지출
     const byCategory: Record<string, number> = {};
-    // 월별 지출
+    // 월별 지출 (총합)
     const byMonth: Record<string, number> = {};
+    // 월별 + 강사별 지출
+    const byMonthInstructor: Record<string, Record<string, number>> = {};
+    const instructorNames = new Set<string>();
 
     for (const r of receipts ?? []) {
       const name =
-        (r.instructors as { name: string } | null)?.name ?? "미분류";
+        (r.instructors as unknown as { name: string } | null)?.name ?? "미분류";
       byInstructor[name] = (byInstructor[name] ?? 0) + (r.amount ?? 0);
+      instructorNames.add(name);
 
       const cat = r.sub_type ?? r.category ?? "기타";
       byCategory[cat] = (byCategory[cat] ?? 0) + (r.amount ?? 0);
@@ -38,6 +42,8 @@ export async function GET() {
       if (r.date) {
         const month = r.date.slice(0, 7);
         byMonth[month] = (byMonth[month] ?? 0) + (r.amount ?? 0);
+        if (!byMonthInstructor[month]) byMonthInstructor[month] = {};
+        byMonthInstructor[month][name] = (byMonthInstructor[month][name] ?? 0) + (r.amount ?? 0);
       }
     }
 
@@ -69,7 +75,8 @@ export async function GET() {
         })),
         byMonth: Object.entries(byMonth)
           .sort(([a], [b]) => a.localeCompare(b))
-          .map(([month, amount]) => ({ month, amount })),
+          .map(([month, amount]) => ({ month, amount, ...byMonthInstructor[month] })),
+        instructorNames: Array.from(instructorNames),
         verification: verificationStats,
       },
     });

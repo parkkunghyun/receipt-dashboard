@@ -24,6 +24,7 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
+  Legend,
 } from "recharts";
 
 interface DashboardData {
@@ -34,7 +35,8 @@ interface DashboardData {
     totalAmount: number;
     byInstructor: { name: string; amount: number }[];
     byCategory: { name: string; amount: number }[];
-    byMonth: { month: string; amount: number }[];
+    byMonth: Record<string, unknown>[];
+    instructorNames: string[];
     verification: {
       matched: number;
       mismatched: number;
@@ -161,12 +163,6 @@ export default function DashboardPage() {
                       margin={{ top: 10, right: 20, left: 10, bottom: 5 }}
                       barCategoryGap="20%"
                     >
-                      <defs>
-                        <linearGradient id="monthBarGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#06B6D4" stopOpacity={0.9} />
-                          <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0.6} />
-                        </linearGradient>
-                      </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--tooltip-border)" vertical={false} />
                       <XAxis
                         dataKey="month"
@@ -182,7 +178,7 @@ export default function DashboardPage() {
                         width={45}
                       />
                       <Tooltip
-                        formatter={(v) => [`${Number(v).toLocaleString()}원`, "지출액"]}
+                        formatter={(v: unknown, name: unknown) => [`${Number(v).toLocaleString()}원`, String(name)]}
                         labelFormatter={(label) => `${label}`}
                         contentStyle={{
                           background: "var(--tooltip-bg)",
@@ -195,7 +191,19 @@ export default function DashboardPage() {
                         itemStyle={{ color: "var(--tooltip-label)" }}
                         cursor={{ fill: "var(--tooltip-border)", opacity: 0.3 }}
                       />
-                      <Bar dataKey="amount" fill="url(#monthBarGrad)" radius={[6, 6, 0, 0]} animationDuration={800} />
+                      <Legend
+                        wrapperStyle={{ fontSize: "12px", color: "var(--tooltip-label)" }}
+                      />
+                      {(stats?.instructorNames ?? []).map((name, i) => (
+                        <Bar
+                          key={name}
+                          dataKey={name}
+                          stackId="month"
+                          fill={COLORS[i % COLORS.length]}
+                          radius={i === (stats?.instructorNames?.length ?? 1) - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                          animationDuration={800}
+                        />
+                      ))}
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (

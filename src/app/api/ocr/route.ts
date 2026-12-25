@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
         file_type: mimeType,
         ocr_raw: ocrResult,
         amount: ocrResult.amount,
-        date: ocrResult.date || (period ? `${period}-15` : null),
+        date: period ? `${period}-01` : ocrResult.date,
         category: ocrResult.category,
         sub_type: ocrResult.sub_type,
         vendor: ocrResult.vendor,
